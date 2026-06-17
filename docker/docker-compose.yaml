@@ -72,16 +72,14 @@ services:
       volumes:
         - ./../frontend:/var/www/html/frontend
       ports:
-        - "5173:5173" # Vite dev server
-        - "13714:13714" # Vite HMR
-        - "8082:8080"
-        - "3002:3000"
+        - "3000:3000"   # Nuxt dev server
+        - "24678:24678" # Nuxt HMR
       environment:
         - NODE_ENV=development
         - REDIS_HOST=redis
         - REDIS_PORT=6379
         - REDIS_PASSWORD=${REDIS_PASSWORD}
-      command: sh -c "cd /var/www/html/frontend && npm install && npm run dev -- --host 0.0.0.0"
+      command: sh -c "cd /var/www/html/frontend && npm install && npx nuxt dev --host 0.0.0.0"
       networks:
         - ekb
       stdin_open: true
