@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Base\ListWithPaginationRequest;
 use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\UpdateInvoiceRequest;
+use App\Http\Requests\UpdateInvoiceStatusRequest;
 use App\Http\Resource\InvoiceResource;
 use App\Models\Invoice;
 use App\Repositories\InvoiceRepository;
@@ -49,6 +50,16 @@ class InvoiceController extends BaseController
 
         $this->setData(InvoiceResource::make($invoice));
         $this->setMessage('Invoice successfully updated');
+
+        return $this->sendResponse();
+    }
+
+    public function updateStatus(UpdateInvoiceStatusRequest $request, Invoice $invoice): JsonResponse
+    {
+        $invoice->update($request->validated());
+
+        $this->setData(InvoiceResource::make($invoice));
+        $this->setMessage('Invoice status updated');
 
         return $this->sendResponse();
     }
