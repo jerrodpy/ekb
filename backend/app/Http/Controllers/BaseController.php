@@ -9,12 +9,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
+use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-abstract class BaseController
+abstract class BaseController extends Controller
 {
     use DispatchesJobs;
     use ValidatesRequests;
@@ -58,19 +57,11 @@ abstract class BaseController
         $this->message = $message;
     }
 
-    /**
-     * @param int $code
-     *
-     */
-    public function setStatusCode($code): void
+    public function setStatusCode(int $code): void
     {
         $this->statusCode = $code;
     }
 
-    /**
-     *
-     * @internal param Validator $validator
-     */
     public function setErrors(array $errors = []): void
     {
         $this->errors = $errors;
@@ -98,49 +89,5 @@ abstract class BaseController
             $code,
             $this->headers
         );
-    }
-
-    public function sendJsonResponse(mixed $data = null, int $code = 200, array $headers = [], array $meta = []): JsonResponse
-    {
-        if ($data === null) {
-            $data = [];
-        }
-
-        if ($data instanceof JsonResource) {
-            $data = ['data' => $data->resolve()];
-        }
-
-        if ($data instanceof Collection) {
-            $data = ['data' => $data->map(fn (Arrayable $resource) => $resource->toArray())];
-        }
-
-        if ($data instanceof Arrayable) {
-            $data = ['data' => $data->toArray()];
-        }
-
-        if (!Arr::exists($data, 'data')) {
-            $data = array_merge($data, ['data' => []]);
-        }
-
-        $data = array_merge($data, $meta);
-
-        Arr::set($data, 'message', $this->message);
-        Arr::set($data, 'success', $code >= 200 && $code <= 299);
-        Arr::set($data, 'errors_bag', [
-            'errors' => $this->errors,
-        ]);
-        Arr::set($data, 'code', $code);
-
-        $response = new JsonResponse($data, $code);
-
-        if ($headers) {
-            collect($headers)->each(
-                function ($value, $header) use (&$response) {
-                    $response->header($header, $value);
-                }
-            );
-        }
-
-        return $response;
     }
 }

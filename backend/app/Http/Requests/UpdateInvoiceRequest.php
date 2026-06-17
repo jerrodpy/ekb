@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\InvoiceStatus;
+use App\Http\Requests\Traits\ValidatesInvoiceAmounts;
 use App\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,13 @@ use Illuminate\Validation\Validator;
 
 class UpdateInvoiceRequest extends FormRequest
 {
+    use ValidatesInvoiceAmounts;
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
@@ -41,20 +49,13 @@ class UpdateInvoiceRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            if ($this->route('invoice')->{Invoice::COLUMN_STATUS} !== InvoiceStatus::Pending) {
+            $invoice = $this->route('invoice');
+
+            if ($invoice && $invoice->{Invoice::COLUMN_STATUS} !== InvoiceStatus::Pending) {
                 $validator->errors()->add(Invoice::COLUMN_STATUS, 'Only pending invoices can be updated');
             }
 
-            $net = (float) $this->input(Invoice::COLUMN_NET_AMOUNT, 0);
-            $vat = (float) $this->input(Invoice::COLUMN_VAT_AMOUNT, 0);
-            $gross = (float) $this->input(Invoice::COLUMN_GROSS_AMOUNT, 0);
-
-            if (abs($gross - ($net + $vat)) > 0.01) {
-                $validator->errors()->add(
-                    Invoice::COLUMN_GROSS_AMOUNT,
-                    'Gross amount must equal net_amount + vat_amount'
-                );
-            }
+            $this->validateAmounts($validator);
         });
     }
 }
