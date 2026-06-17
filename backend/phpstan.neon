@@ -1,0 +1,21 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    tmpDir: ./storage/tmp/phpstan
+
+    parallel:
+       jobSize: 10
+       maximumNumberOfProcesses: 16
+       minimumNumberOfJobsPerProcess: 5
+
+    level: 6
+    paths:
+        - app
+    bootstrapFiles:
+        - ./vendor/autoload.php
+    reportUnmatchedIgnoredErrors: false
+    treatPhpDocTypesAsCertain: true
+    ignoreErrors:
+      - identifier: missingType.iterableValue
+      - identifier: missingType.generics
