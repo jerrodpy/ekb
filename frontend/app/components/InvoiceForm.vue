@@ -18,20 +18,12 @@ function toDateInput(dateStr: string): string {
   return dateStr.substring(0, 10)
 }
 
-const schema = computed(() =>
-  toTypedSchema(
-    z.object({
-      net_amount: z.number({ message: 'Required' }).gt(0, 'Must be greater than 0'),
-      vat_amount: z.number({ message: 'Required' }).gte(0, 'Must be 0 or more'),
-      due_date: z
-        .string()
-        .min(1, 'Required')
-        .refine(
-          (val) => val >= toDateInput(props.invoice.issue_date),
-          'Must be on or after issue date',
-        ),
-    }),
-  ),
+const schema = toTypedSchema(
+  z.object({
+    net_amount: z.number({ message: 'Required' }).gt(0, 'Must be greater than 0'),
+    vat_amount: z.number({ message: 'Required' }).gte(0, 'Must be 0 or more'),
+    due_date: z.string().min(1, 'Required'),
+  }),
 )
 
 const { handleSubmit, errors } = useForm({
@@ -53,17 +45,21 @@ const grossAmount = computed(() => {
   return (net + vat).toFixed(2)
 })
 
+const issueDate = computed(() => toDateInput(props.invoice.issue_date))
+
 const onSubmit = handleSubmit((values) => {
+  if (values.due_date < issueDate.value) return
+
   emit('submit', {
     number: props.invoice.number,
     supplier_name: props.invoice.supplier_name,
     supplier_tax_id: props.invoice.supplier_tax_id,
+    currency: props.invoice.currency,
+    status: props.invoice.status,
+    issue_date: issueDate.value,
     net_amount: values.net_amount,
     vat_amount: values.vat_amount,
     gross_amount: parseFloat(grossAmount.value),
-    currency: props.invoice.currency,
-    status: props.invoice.status,
-    issue_date: toDateInput(props.invoice.issue_date),
     due_date: values.due_date,
   })
 })
@@ -75,51 +71,44 @@ const onSubmit = handleSubmit((values) => {
       Editing is disabled — invoice status is "{{ invoice.status }}"
     </div>
 
-    <div>
-      <label class="block text-sm font-medium text-gray-700">Net Amount</label>
+    <FormField label="Net Amount" :error="errors.net_amount">
       <input
         v-model.number="netAmount"
         type="number"
         step="0.01"
         :disabled="isLocked"
-        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
       />
-      <p v-if="errors.net_amount" class="mt-1 text-sm text-red-600">{{ errors.net_amount }}</p>
-    </div>
+    </FormField>
 
-    <div>
-      <label class="block text-sm font-medium text-gray-700">VAT Amount</label>
+    <FormField label="VAT Amount" :error="errors.vat_amount">
       <input
         v-model.number="vatAmount"
         type="number"
         step="0.01"
         :disabled="isLocked"
-        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
       />
-      <p v-if="errors.vat_amount" class="mt-1 text-sm text-red-600">{{ errors.vat_amount }}</p>
-    </div>
+    </FormField>
 
-    <div>
-      <label class="block text-sm font-medium text-gray-700">Gross Amount (auto)</label>
+    <FormField label="Gross Amount (auto)">
       <input
         :value="grossAmount"
         type="text"
         disabled
         class="mt-1 block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-500"
       />
-    </div>
+    </FormField>
 
-    <div>
-      <label class="block text-sm font-medium text-gray-700">Due Date</label>
+    <FormField label="Due Date" :error="errors.due_date">
       <input
         v-model="dueDate"
         type="date"
-        :min="toDateInput(invoice.issue_date)"
+        :min="issueDate"
         :disabled="isLocked"
-        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
       />
-      <p v-if="errors.due_date" class="mt-1 text-sm text-red-600">{{ errors.due_date }}</p>
-    </div>
+    </FormField>
 
     <button
       v-if="!isLocked"

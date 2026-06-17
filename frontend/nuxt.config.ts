@@ -9,6 +9,10 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint'],
 
+  routeRules: {
+    '/': { redirect: '/invoices' },
+  },
+
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {

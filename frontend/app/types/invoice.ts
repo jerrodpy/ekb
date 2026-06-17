@@ -1,3 +1,5 @@
+export type InvoiceStatus = 'pending' | 'approved' | 'rejected'
+
 export interface Invoice {
   id: number
   number: string
@@ -7,7 +9,7 @@ export interface Invoice {
   vat_amount: string
   gross_amount: string
   currency: string
-  status: 'pending' | 'approved' | 'rejected'
+  status: InvoiceStatus
   issue_date: string
   due_date: string
   created_at: string
@@ -24,9 +26,15 @@ export interface PaginatedResponse<T> {
   items: T[]
 }
 
-export interface ApiError extends Error {
-  errors?: Record<string, string[]>
+export class ApiError extends Error {
+  errors: Record<string, string[]> = {}
   code?: number
+
+  constructor(message: string, code?: number, errors?: Record<string, string[]>) {
+    super(message)
+    this.code = code
+    this.errors = errors || {}
+  }
 }
 
 export interface ApiEnvelope<T> {

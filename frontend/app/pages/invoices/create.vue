@@ -2,6 +2,7 @@
 import { useForm, useField } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
+import { ApiError } from '~/types/invoice'
 
 const api = useApi()
 const saving = ref(false)
@@ -55,9 +56,12 @@ const onSubmit = handleSubmit(async (values) => {
     })
     await navigateTo('/invoices')
   } catch (e: unknown) {
-    const err = e as import('~/types/invoice').ApiError
-    saveError.value = err.message || 'Failed to create invoice'
-    serverErrors.value = err.errors || {}
+    if (e instanceof ApiError) {
+      saveError.value = e.message
+      serverErrors.value = e.errors
+    } else {
+      saveError.value = e instanceof Error ? e.message : 'Failed to create invoice'
+    }
   } finally {
     saving.value = false
   }
@@ -90,110 +94,84 @@ const onSubmit = handleSubmit(async (values) => {
 
       <form class="space-y-4" @submit.prevent="onSubmit">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Number</label>
+          <FormField label="Number" :error="errors.number">
             <input
               v-model="number"
               type="text"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.number" class="mt-1 text-sm text-red-600">{{ errors.number }}</p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Currency</label>
+          <FormField label="Currency">
             <input
               v-model="currency"
               type="text"
               maxlength="3"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Supplier Name</label>
+          <FormField label="Supplier Name" :error="errors.supplier_name">
             <input
               v-model="supplierName"
               type="text"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.supplier_name" class="mt-1 text-sm text-red-600">
-              {{ errors.supplier_name }}
-            </p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Supplier Tax ID</label>
+          <FormField label="Supplier Tax ID" :error="errors.supplier_tax_id">
             <input
               v-model="supplierTaxId"
               type="text"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.supplier_tax_id" class="mt-1 text-sm text-red-600">
-              {{ errors.supplier_tax_id }}
-            </p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Net Amount</label>
+          <FormField label="Net Amount" :error="errors.net_amount">
             <input
               v-model.number="netAmount"
               type="number"
               step="0.01"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.net_amount" class="mt-1 text-sm text-red-600">
-              {{ errors.net_amount }}
-            </p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">VAT Amount</label>
+          <FormField label="VAT Amount" :error="errors.vat_amount">
             <input
               v-model.number="vatAmount"
               type="number"
               step="0.01"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.vat_amount" class="mt-1 text-sm text-red-600">
-              {{ errors.vat_amount }}
-            </p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Gross Amount (auto)</label>
+          <FormField label="Gross Amount (auto)">
             <input
               :value="grossAmount"
               type="text"
               disabled
               class="mt-1 block w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-500"
             />
-          </div>
+          </FormField>
 
           <div />
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Issue Date</label>
+          <FormField label="Issue Date" :error="errors.issue_date">
             <input
               v-model="issueDate"
               type="date"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.issue_date" class="mt-1 text-sm text-red-600">
-              {{ errors.issue_date }}
-            </p>
-          </div>
+          </FormField>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Due Date</label>
+          <FormField label="Due Date" :error="errors.due_date">
             <input
               v-model="dueDate"
               type="date"
               :min="issueDate"
               class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             />
-            <p v-if="errors.due_date" class="mt-1 text-sm text-red-600">{{ errors.due_date }}</p>
-          </div>
+          </FormField>
         </div>
 
         <button

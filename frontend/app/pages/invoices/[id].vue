@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { InvoiceStatus } from '~/types/invoice'
+
 const route = useRoute()
 const {
   invoice,
@@ -11,40 +13,16 @@ const {
   updateInvoice,
   updateStatus,
 } = useInvoice()
+const { formatDateLong, formatDateTime, formatAmount } = useFormatters()
 
-await fetchInvoice(route.params.id as string)
+await useAsyncData(`invoice-${route.params.id}`, () => fetchInvoice(route.params.id as string))
 
 const isPending = computed(() => invoice.value?.status === 'pending')
 
-async function handleStatusChange(status: 'approved' | 'rejected') {
+async function handleStatusChange(status: InvoiceStatus) {
   const label = status === 'approved' ? 'approve' : 'reject'
   if (!confirm(`Are you sure you want to ${label} this invoice?`)) return
   await updateStatus(route.params.id as string, status)
-}
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('uk-UA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-function formatDateTime(dateStr: string) {
-  return new Date(dateStr).toLocaleString('uk-UA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function formatAmount(amount: string) {
-  return parseFloat(amount).toLocaleString('uk-UA', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
 }
 
 async function handleSubmit(data: Record<string, unknown>) {
@@ -140,11 +118,11 @@ async function handleSubmit(data: Record<string, unknown>) {
 
           <div>
             <h3 class="text-sm font-medium text-gray-500">Issue Date</h3>
-            <p class="mt-1 text-sm text-gray-900">{{ formatDate(invoice.issue_date) }}</p>
+            <p class="mt-1 text-sm text-gray-900">{{ formatDateLong(invoice.issue_date) }}</p>
           </div>
           <div>
             <h3 class="text-sm font-medium text-gray-500">Due Date</h3>
-            <p class="mt-1 text-sm text-gray-900">{{ formatDate(invoice.due_date) }}</p>
+            <p class="mt-1 text-sm text-gray-900">{{ formatDateLong(invoice.due_date) }}</p>
           </div>
 
           <div class="sm:col-span-2">

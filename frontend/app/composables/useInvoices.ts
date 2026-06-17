@@ -8,6 +8,7 @@ export function useInvoices() {
   const currentPage = ref(1)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const deleting = ref(false)
 
   async function fetchInvoices(page = 1, perPage = 20) {
     loading.value = true
@@ -29,6 +30,9 @@ export function useInvoices() {
   }
 
   async function deleteInvoice(id: number) {
+    if (deleting.value) return false
+    deleting.value = true
+
     try {
       await api.del(`/invoices/${id}`)
       await fetchInvoices(currentPage.value)
@@ -36,6 +40,8 @@ export function useInvoices() {
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : 'Failed to delete invoice'
       return false
+    } finally {
+      deleting.value = false
     }
   }
 
@@ -46,6 +52,7 @@ export function useInvoices() {
     currentPage,
     loading,
     error,
+    deleting,
     fetchInvoices,
     deleteInvoice,
   }

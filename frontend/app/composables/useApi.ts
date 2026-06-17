@@ -1,4 +1,5 @@
-import type { ApiEnvelope, ApiError } from '~/types/invoice'
+import { ApiError } from '~/types/invoice'
+import type { ApiEnvelope } from '~/types/invoice'
 import type { NitroFetchOptions, NitroFetchRequest } from 'nitropack'
 
 type FetchOptions = NitroFetchOptions<NitroFetchRequest>
@@ -10,24 +11,35 @@ export function useApi() {
     : (config.public.apiBase as string)
 
   async function request<T>(url: string, options: FetchOptions = {}): Promise<T> {
-    const response = await $fetch<ApiEnvelope<T>>(url, {
-      baseURL,
-      ...options,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    })
+    try {
+      const response = await $fetch<ApiEnvelope<T>>(url, {
+        baseURL,
+        ...options,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+      })
 
-    if (!response.success) {
-      const error: ApiError = new Error(response.message || 'API error')
-      error.errors = response.errors_bag?.errors || {}
-      error.code = response.code
-      throw error
+      if (!response.success) {
+        throw new ApiError(
+          response.message || 'API error',
+          response.code,
+          response.errors_bag?.errors,
+        )
+      }
+
+      return response.data
+    } catch (e) {
+      if (e instanceof ApiError) throw e
+      const fetchErr = e as { statusCode?: number; data?: ApiEnvelope<unknown>; message?: string }
+      throw new ApiError(
+        fetchErr.data?.message || fetchErr.message || 'Network error',
+        fetchErr.statusCode,
+        fetchErr.data?.errors_bag?.errors,
+      )
     }
-
-    return response.data
   }
 
   function get<T>(url: string) {

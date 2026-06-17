@@ -1,4 +1,5 @@
-import type { Invoice } from '~/types/invoice'
+import { ApiError } from '~/types/invoice'
+import type { Invoice, InvoiceStatus } from '~/types/invoice'
 
 export function useInvoice() {
   const api = useApi()
@@ -31,16 +32,19 @@ export function useInvoice() {
       invoice.value = await api.put<Invoice>(`/invoices/${id}`, data)
       return true
     } catch (e: unknown) {
-      const err = e as import('~/types/invoice').ApiError
-      saveError.value = err.message || 'Failed to update invoice'
-      serverErrors.value = err.errors || {}
+      if (e instanceof ApiError) {
+        saveError.value = e.message
+        serverErrors.value = e.errors
+      } else {
+        saveError.value = e instanceof Error ? e.message : 'Failed to update invoice'
+      }
       return false
     } finally {
       saving.value = false
     }
   }
 
-  async function updateStatus(id: string | number, status: 'approved' | 'rejected') {
+  async function updateStatus(id: string | number, status: InvoiceStatus) {
     saving.value = true
     saveError.value = null
     serverErrors.value = {}
@@ -49,9 +53,12 @@ export function useInvoice() {
       invoice.value = await api.patch<Invoice>(`/invoices/${id}/status`, { status })
       return true
     } catch (e: unknown) {
-      const err = e as import('~/types/invoice').ApiError
-      saveError.value = err.message || 'Failed to update status'
-      serverErrors.value = err.errors || {}
+      if (e instanceof ApiError) {
+        saveError.value = e.message
+        serverErrors.value = e.errors
+      } else {
+        saveError.value = e instanceof Error ? e.message : 'Failed to update status'
+      }
       return false
     } finally {
       saving.value = false

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { InvoiceStatus } from '~/types/invoice'
+
 const props = defineProps<{
-  status: 'pending' | 'approved' | 'rejected'
+  status: InvoiceStatus
 }>()
 
 const badgeClass = computed(() => {

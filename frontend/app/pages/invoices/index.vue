@@ -1,24 +1,10 @@
 <script setup lang="ts">
-const { invoices, loading, error, fetchInvoices, deleteInvoice } = useInvoices()
+const { invoices, loading, error, deleting, fetchInvoices, deleteInvoice } = useInvoices()
+const { formatDate, formatAmount } = useFormatters()
 
-await fetchInvoices()
+await useAsyncData('invoices', () => fetchInvoices())
 
 const deletingId = ref<number | null>(null)
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('uk-UA', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function formatAmount(amount: string) {
-  return parseFloat(amount).toLocaleString('uk-UA', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
 
 async function handleDelete(id: number, e: Event) {
   e.stopPropagation()
@@ -102,7 +88,7 @@ async function handleDelete(id: number, e: Event) {
           <tr
             v-for="inv in invoices"
             :key="inv.id"
-            class="cursor-pointer hover:bg-gray-50 transition-colors"
+            class="cursor-pointer transition-colors hover:bg-gray-50"
             @click="navigateTo(`/invoices/${inv.id}`)"
           >
             <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">
@@ -123,7 +109,7 @@ async function handleDelete(id: number, e: Event) {
             <td class="whitespace-nowrap px-6 py-4 text-right text-sm">
               <button
                 class="text-red-600 hover:text-red-800 disabled:opacity-50"
-                :disabled="deletingId === inv.id"
+                :disabled="deletingId === inv.id || deleting"
                 @click="handleDelete(inv.id, $event)"
               >
                 {{ deletingId === inv.id ? 'Deleting...' : 'Delete' }}
